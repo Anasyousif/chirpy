@@ -23,6 +23,7 @@ type apiConfig struct {
 	db             *database.Queries
 	platform       string
 	jwtSecret      string
+	polkaKey       string
 }
 type loginRequest struct {
 	Email    string `json:"email"`
@@ -480,9 +481,15 @@ func (cfg *apiConfig) handlerDeleteChirp(w http.ResponseWriter, r *http.Request)
 }
 
 func (cfg *apiConfig) handlerPolkaWebhook(w http.ResponseWriter, r *http.Request) {
+	apiKey, err := auth.GetAPIKey(r.Header)
+	if err != nil || apiKey != cfg.polkaKey {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
 	decoder := json.NewDecoder(r.Body)
 	req := polkaWebhookRequest{}
-	err := decoder.Decode(&req)
+	err = decoder.Decode(&req)
 	if err != nil {
 		respondWithError(w, http.StatusBadRequest, "Couldn't decode parameters")
 		return
@@ -524,6 +531,10 @@ func main() {
 		fmt.Printf("Error opening database: %v\n", err)
 		os.Exit(1)
 	}
+	polkaKey := os.Getenv("POLKA_KEY")
+		if polkaKey == "" {
+	log.Fatal("POLKA_KEY environment variable is required")
+					}
 
 	apiCfg := apiConfig{
 		fileserverHits: atomic.Int32{},

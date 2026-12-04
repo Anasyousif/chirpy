@@ -93,3 +93,18 @@ func MakeRefreshToken() (string, error) {
 	}
 	return hex.EncodeToString(b), nil
 }
+
+// GetAPIKey extracts the API key string from the Authorization header
+func GetAPIKey(headers http.Header) (string, error) {
+	authHeader := headers.Get("Authorization")
+	if authHeader == "" {
+		return "", errors.New("missing Authorization header")
+	}
+
+	splitAuth := strings.Split(authHeader, " ")
+	if len(splitAuth) < 2 || strings.ToLower(splitAuth[0]) != "apikey" {
+		return "", errors.New("malformed Authorization header")
+	}
+
+	return strings.TrimSpace(splitAuth[1]), nil
+}
